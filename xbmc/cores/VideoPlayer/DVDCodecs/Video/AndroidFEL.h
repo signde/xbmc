@@ -10,6 +10,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+
+#include <sys/system_properties.h>
 
 struct dvfp;
 
@@ -31,6 +34,21 @@ public:
   CAndroidFEL& operator=(const CAndroidFEL&) = delete;
 
   static bool IsAvailable();
+
+  // onn 4K Pro (jarvis2): SurfaceFlinger skips a vsync when the previous present fence has
+  // not signalled by the time it wakes up, and at 23.976/24 Hz every skip drops a video
+  // frame. While Kodi's GUI layer is composed by the GPU, SurfaceFlinger wakes
+  // debug.sf.early_gl_phase_offset_ns after the vsync: the vendor value (1 ms) is too early
+  // for the Dolby Vision path (fence 2-5 ms after the vsync), and about a third of the
+  // frames are lost. The dvfel Magisk module raises it at boot. Below 4 ms, FEL keeps the
+  // current refresh rate instead.
+  static bool RefreshRateSwitchSafe()
+  {
+    char value[PROP_VALUE_MAX] = {};
+    return __system_property_get("debug.sf.early_gl_phase_offset_ns", value) > 0 &&
+           std::atoll(value) >= 4000000;
+  }
+
   Result Prepare(const uint8_t* input, size_t size, const uint8_t*& output, size_t& outputSize);
   void Commit(int64_t mediaCodecPtsUs);
   void Drop();

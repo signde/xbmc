@@ -31,6 +31,13 @@
 #include <memory>
 #include <mutex>
 
+#if defined(TARGET_ANDROID)
+#include "cores/DataCacheCore.h"
+#include "cores/VideoPlayer/DVDCodecs/Video/AndroidFEL.h"
+
+#include <androidjni/Build.h>
+#endif
+
 using namespace std::chrono_literals;
 
 void CRenderManager::CClockSync::Reset()
@@ -812,7 +819,24 @@ void CRenderManager::UpdateResolution()
   {
     if (CServiceBroker::GetWinSystem()->GetGfxContext().IsFullScreenVideo() && CServiceBroker::GetWinSystem()->GetGfxContext().IsFullScreenRoot())
     {
-      if (CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(CSettings::SETTING_VIDEOPLAYER_ADJUSTREFRESHRATE) != ADJUST_REFRESHRATE_OFF && m_fps > 0.0f)
+      bool keepRefreshRate = false;
+#if defined(TARGET_ANDROID)
+      // onn 4K Pro: with hardware FEL at a 23.976/24 Hz output about a third of the frames
+      // are lost unless the display stack is set up for it (see
+      // CAndroidFEL::RefreshRateSwitchSafe), at 60 Hz none. Keep the current refresh rate
+      // while FEL is active then.
+      if (CJNIBuild::DEVICE == "jarvis2" &&
+          CServiceBroker::GetDataCacheCore().GetVideoFELStatus() == "FEL decoder active" &&
+          !CAndroidFEL::RefreshRateSwitchSafe())
+      {
+        keepRefreshRate = true;
+        CLog::Log(LOGINFO, "CRenderManager::UpdateResolution: hardware FEL on jarvis2 and "
+                           "debug.sf.early_gl_phase_offset_ns below 4 ms, keeping the current "
+                           "refresh rate");
+      }
+#endif
+      if (!keepRefreshRate &&
+          CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(CSettings::SETTING_VIDEOPLAYER_ADJUSTREFRESHRATE) != ADJUST_REFRESHRATE_OFF && m_fps > 0.0f)
       {
         RESOLUTION res = CResolutionUtils::ChooseBestResolution(
             m_fps, m_picture.iWidth, m_picture.iHeight, !m_picture.stereoMode.empty());

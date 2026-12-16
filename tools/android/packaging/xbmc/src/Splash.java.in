@@ -723,8 +723,12 @@ public class Splash extends Activity
 
     // This fork relies on the Cube 3 video driver and companion Magisk module.
     // Reject unsupported hardware before loading the native player or requesting permissions.
-    if (!"gazelle".equals(Build.DEVICE) || !"AFTGAZL".equals(Build.MODEL)
-        || !"Amazon".equalsIgnoreCase(Build.MANUFACTURER))
+    final boolean cube3 = "gazelle".equals(Build.DEVICE) && "AFTGAZL".equals(Build.MODEL)
+        && "Amazon".equalsIgnoreCase(Build.MANUFACTURER);
+    // onn 4K Pro (2nd generation) with the onn dvfel Magisk module
+    final boolean onn4kPro = "jarvis2".equals(Build.DEVICE)
+        && "onn".equalsIgnoreCase(Build.MANUFACTURER);
+    if (!cube3 && !onn4kPro)
     {
       showErrorDialog(this, "Fire TV Cube 3 required",
                       "Kodi FEL is a Fire TV Cube (3rd generation, Gazelle) fork. "

@@ -8,6 +8,12 @@
 
 #include "VideoPlayer.h"
 
+#if defined(HAS_ANDROID_DVFELPLAY)
+#include "DVDCodecs/Video/AndroidFEL.h"
+
+#include <androidjni/Build.h>
+#endif
+
 #include "DVDCodecs/DVDCodecUtils.h"
 #include "DVDDemuxers/DVDDemux.h"
 #include "DVDDemuxers/DVDDemuxCC.h"
@@ -4581,7 +4587,23 @@ bool CVideoPlayer::OpenVideoStream(CDVDStreamInfo& hint, bool reset)
       CServiceBroker::GetWinSystem()->GetGfxContext().IsFullScreenRoot() && hint.fpsrate != 0 &&
       hint.fpsscale != 0)
   {
-    if (CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(CSettings::SETTING_VIDEOPLAYER_ADJUSTREFRESHRATE) != ADJUST_REFRESHRATE_OFF)
+    bool keepRefreshRate = false;
+#if defined(HAS_ANDROID_DVFELPLAY)
+    // onn 4K Pro: a profile 7 stream with an enhancement layer will most likely play with
+    // hardware FEL, which loses frames at 23.976/24 Hz there unless the display stack is
+    // set up for it (see CAndroidFEL::RefreshRateSwitchSafe). Keep the rate then; the render
+    // manager switches later if FEL does not start.
+    if (CJNIBuild::DEVICE == "jarvis2" && hint.hdrType == StreamHdrType::HDR_TYPE_DOLBYVISION &&
+        hint.dovi.dv_profile == 7 && hint.dovi.el_present_flag && CAndroidFEL::IsAvailable())
+      keepRefreshRate = !CAndroidFEL::RefreshRateSwitchSafe();
+#endif
+    if (keepRefreshRate)
+    {
+      // no trigger here: the render manager checks once the decoder runs (FEL status known)
+      CLog::Log(LOGINFO, "VideoPlayer: profile 7 FEL stream on jarvis2, refresh rate change "
+                         "left to the renderer");
+    }
+    else if (CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(CSettings::SETTING_VIDEOPLAYER_ADJUSTREFRESHRATE) != ADJUST_REFRESHRATE_OFF)
     {
       const double framerate = DVD_TIME_BASE / CDVDCodecUtils::NormalizeFrameduration(
                                                    (double)DVD_TIME_BASE * hint.fpsscale /
