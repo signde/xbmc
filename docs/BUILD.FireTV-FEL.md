@@ -7,8 +7,9 @@ This is the NAS builder layout, not a promise of byte-identical APKs across host
 ## Inputs
 
 - `/workspace/kodi`: the release tag on the `Piers` branch.
-- `/workspace/libdvfelplay`: `libdvfelplay/` from the matching release tag in the Gazelle
-  [VLC FEL fork](https://github.com/signde/vlc-fel-android).
+- `/workspace/libdvfelplay`: for 22.0 RC2 experimental.4, use
+  [the shared VLC FEL library at d0a7d1b](https://github.com/signde/vlc-fel-android/tree/d0a7d1b8d1f41578b7656047e7f4a60dc347e4ae/libdvfelplay).
+  Earlier Cube-only builds lack the onn decoder changes.
 - `/workspace/libdovi3-arm`: libdovi **3.3.2**, built for
   `armv7-linux-androideabi` using cargo-c and the Android NDK.
 - `/workspace/sdk`, `/workspace/depends`, `/workspace/tarballs`: SDK and normal

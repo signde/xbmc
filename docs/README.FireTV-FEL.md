@@ -2,9 +2,9 @@
 
 **Experimental software. Use at your own risk.**
 
-Experimental Kodi **22.0 RC2 (Piers)** fork for **Amazon Fire TV Cube 3 (Gazelle)** and
-**onn 4K Pro (2nd gen, jarvis2)**. Installs separately from official Kodi as **Kodi FEL** (`org.xbmc.kodi.fel`), with its own
-settings and app storage. Other devices show an unsupported-device warning and exit.
+**Kodi FEL 22.0 RC2 experimental.4** supports the **Fire TV Cube 3 (Gazelle)** and
+**onn 4K Pro (2nd gen, jarvis2)**. This Piers fork installs alongside official Kodi
+as **Kodi FEL** (`org.xbmc.kodi.fel`) with its own settings and app storage. Other devices show an unsupported-device warning and exit.
 
 Built on [Kodi](https://github.com/xbmc/xbmc) and
 [djnice’s Android FEL work](https://github.com/djnice/vlc-fel-android), adapted
@@ -14,13 +14,19 @@ feeds the hardware Dolby Vision composer.
 
 ## Requirements
 
+Use the same APK on both devices. For the onn module and output settings,
+see [onn 4K Pro (2nd gen)](#onn-4k-pro-2nd-gen).
+
+### Fire TV Cube 3
+
 - Rooted Cube 3 with a [supported Fire OS build](https://github.com/signde/firetv-passthrough#supported-firmware). Find your build number in the table and check that the FEL column says **Yes**.
 - [Fire TV AV](https://github.com/signde/firetv-passthrough/releases) Magisk module with FEL enabled. Use v0.2.8 or later for the Dolby Digital and Dolby Digital Plus sync fix.
 - Dolby Vision display and unencrypted Profile 7 FEL media.
 
-For the onn, see [onn 4K Pro (2nd gen)](#onn-4k-pro-2nd-gen).
-
 ## Installation
+
+If another Kodi FEL build uses the same package ID with a different signing key,
+back up your settings before uninstalling it. Existing users of this fork can update in place.
 
 Install the Kodi FEL APK directly; official Kodi can remain installed. To reuse
 your existing setup, back it up from official Kodi and restore it in Kodi FEL.
@@ -32,30 +38,30 @@ standard audio engine. The player itself does not install kernel modules.
 
 ## onn 4K Pro (2nd gen)
 
-- Rooted onn 4K Pro (2nd gen) with the
-  [ONN 4K Dolby Vision FEL](https://github.com/kushmint/ONN4k-Dolby-Vision-FEL/releases)
-  Magisk module, v2026.11.26.10 or later. Reboot after installing it. The Fire TV AV module
-  and its picture settings are for the Cube only.
-- The module picks the output for the display: Dolby Vision on Dolby Vision displays,
-  low-latency Dolby Vision signalled as HDR10 on HDR10 displays that accept 4:2:2 12-bit,
-  otherwise off. Profile 7 FEL and profile 8 use the first two. When the module reports its
-  output as off, FEL is not used: they play as profile 8.1 on Dolby Vision displays and as
-  HDR10 on others. Older modules do not report it.
-- Without the module, or when FEL cannot start, profile 7 is always converted to profile 8.1.
+Thanks to [kushmint](https://github.com/kushmint) for the onn port and Magisk module.
+
+- Install [ONN 4K Dolby Vision FEL](https://github.com/kushmint/ONN4k-Dolby-Vision-FEL/releases)
+  on a rooted **jarvis2** and reboot. The minimum version is v2026.11.26.10.
+  We tested [v2026.12.23.1](https://github.com/kushmint/ONN4k-Dolby-Vision-FEL/releases/tag/v2026.12.23.1)
+  and recommend that version or newer for the 60 Hz and output switching fixes.
+  Fire TV AV and its picture settings are for the Cube only.
+- The module selects Dolby Vision for a Dolby Vision display. On a compatible HDR10
+  display that accepts 12-bit 4:2:2, it can send low-latency Dolby Vision signaled as HDR10.
+- If the module reports **Off**, Kodi skips FEL. For Profile 7 with an HDR10 base layer,
+  Kodi uses the base layer on an HDR10 display. On the Dolby Vision path, Kodi converts
+  Profile 7 to 8.1 if FEL is unavailable.
 - **Refresh rate:** FEL at 23.976/24 Hz needs `debug.sf.early_gl_phase_offset_ns` at 4 ms or
   more, which the module sets at boot since v2026.11.20.15. With an older module Kodi keeps the
   current refresh rate during FEL playback instead of losing about a third of the frames.
 
 ## 4K chroma settings
 
-Kodi FEL **22.0 RC2 experimental.3** adds support for these options during MediaCodec Surface playback.
-
 On a Cube 3 with [Fire TV AV v0.2.11 or later](https://github.com/signde/firetv-passthrough#4k-chroma-settings), open **Picture filters**, enable the options you want and reboot the Cube. Both are off by default.
 
 - **Vertical chroma position** follows the placement specified in the video, including the enhancement layer during Dolby Vision FEL playback.
 - **Bypass deinterlacing for 4K** preserves fine color detail in progressive SDR and HDR10. It also skips the deinterlacer’s noise reduction and deblocking. Dolby Vision already bypasses this stage.
 
-These options apply to compatible, unencrypted 4K AVC and HEVC video. Playback continues normally if the module doesn’t provide the chroma helper.
+These options require MediaCodec Surface playback of compatible, unencrypted 4K AVC or HEVC video on the Cube. Playback continues normally if the module doesn’t provide the chroma helper.
 
 ## Audio setup
 
@@ -63,7 +69,7 @@ Under **Settings → System → Audio → Passthrough output device**, select
 **AudioTrack (IEC), Kodi IEC packer**. Enable passthrough and select only the
 formats your receiver supports.
 
-With Fire TV AV v0.2.8 or later, keep audio delay supervision enabled. The
+On the Cube with Fire TV AV v0.2.8 or later, keep audio delay supervision enabled. The
 module corrects the playback position Fire OS reports for Dolby Digital and
 Dolby Digital Plus. This helps Kodi stay in sync after a seek or pause without
 reopening the audio output. The correction leaves DTS, DTS-HD and TrueHD
@@ -90,6 +96,7 @@ passthrough device and supported formats.
 
 | Path | Result |
 | --- | --- |
+| P7 FEL on jarvis2 | Hardware layer pairing and seeking verified at 23.976 and 24 fps |
 | P7 FEL, 24 fps | ✅ Picture, audio, pause/resume and seeking on PS7702.4965N and PS7717.5741N |
 | P7 FEL, 25 fps over SMB | ✅ TrueHD, pause/resume and seeking on PS7717 |
 | P7 MEL | ✅ Normal DV fallback, TrueHD and seeking on PS7717 |
@@ -97,10 +104,8 @@ passthrough device and supported formats.
 | 4K60 FEL | ⚠️ Plays, but presentation drops frames |
 | Unsupported Android device | ✅ Warning on launcher and external-player entry |
 
-FEL uses the module’s shared, explicitly activated player interface. MEL,
-other DV profiles and ordinary video use Kodi’s normal path. Dolby Vision signal
-reporting alone does not prove FEL composition; the FEL diagnostic was also
-visually checked.
+A Dolby Vision signal alone does not prove FEL composition. The FEL diagnostic
+was also visually checked on the Cube. MEL and Profile 8 play without the FEL composer.
 
 ## Known issues
 

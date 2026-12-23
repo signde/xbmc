@@ -1,10 +1,13 @@
-# Kodi FEL for Fire TV Cube 3
+# Kodi FEL for Fire TV Cube 3 and onn 4K Pro (2nd gen)
 
-Experimental Piers fork with hardware Dolby Vision Profile 7 FEL for Gazelle.
-Installs separately from official Kodi as **Kodi FEL** (`org.xbmc.kodi.fel`).
-Release **22.0 RC2 experimental.3** adds [optional 4K chroma settings](docs/README.FireTV-FEL.md#4k-chroma-settings) and keeps display mode indices stable during refresh-rate switches.
-See [compatibility, setup and known issues](docs/README.FireTV-FEL.md).
-Thanks to **djnice** for the Android FEL implementation adapted for this fork.
+**Kodi FEL 22.0 RC2 experimental.4** adds hardware Dolby Vision Profile 7 FEL playback on the **onn 4K Pro (2nd gen, jarvis2)**.
+The same APK supports the **Fire TV Cube 3 (Gazelle)** and installs alongside official Kodi as **Kodi FEL** (`org.xbmc.kodi.fel`).
+
+Each device requires its own Magisk module. See the [setup guide](docs/README.FireTV-FEL.md) for requirements, playback settings and known issues.
+The [4K chroma settings](docs/README.FireTV-FEL.md#4k-chroma-settings) are specific to the Cube.
+
+Thanks to **djnice** for the Android FEL implementation and [kushmint](https://github.com/kushmint) for the [onn port](https://github.com/signde/xbmc/pull/1).
+
 Official Kodi information follows below.
 
 ![Kodi Logo](docs/resources/banner.png)
