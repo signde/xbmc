@@ -56,7 +56,7 @@ CAndroidFEL::Result CAndroidFEL::Prepare(const uint8_t* input,
       CServiceBroker::GetDataCacheCore().SetVideoFELStatus("FEL unavailable");
       return Result::FALLBACK;
     }
-    CServiceBroker::GetDataCacheCore().SetVideoFELStatus("FEL decoder active");
+    CServiceBroker::GetDataCacheCore().SetVideoFELStatus("FEL decoder active", true);
   }
 
   if (dvfp_filter(m_handle, input, size, &output, &outputSize) != 0 || !output || !outputSize)

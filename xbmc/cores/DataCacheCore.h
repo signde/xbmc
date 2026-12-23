@@ -32,8 +32,10 @@ public:
   // Read-only Fire TV source metadata and FEL pipeline status for diagnostics.
   void SetVideoFireTVInfo(std::string info);
   std::string GetVideoFireTVInfo();
-  void SetVideoFELStatus(std::string status);
+  // status is display text only; use IsVideoFELActive() for decisions.
+  void SetVideoFELStatus(std::string status, bool active = false);
   std::string GetVideoFELStatus();
+  bool IsVideoFELActive();
 
   // player video info
   void SetVideoDecoderName(std::string name, bool isHw);
@@ -238,6 +240,7 @@ protected:
   {
     std::string fireTVInfo;
     std::string felStatus;
+    bool felActive{false};
     std::string decoderName;
     bool isHwDecoder;
     std::string deintMethod;

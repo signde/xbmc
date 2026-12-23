@@ -614,7 +614,20 @@ bool CDVDVideoCodecAndroidMediaCodec::Open(CDVDStreamInfo &hints, CDVDCodecOptio
         const bool notHasHDR10fallback =
             (m_hints.dovi.dv_profile == 4 || m_hints.dovi.dv_profile == 5);
 
-        if (mediaCodecSupportsDovi && (displaySupportsDovi || notHasHDR10fallback))
+        // The onn 4K Pro (jarvis2) dvfel module sends Dolby Vision to displays without it
+        // as low-latency Dolby Vision signalled as HDR10. Android does not report that, so
+        // profiles 7 (FEL) and 8 take the Dolby Vision decoder there whatever the display
+        // reports. With the module's output off, libdvfelplay reports FEL as not available and
+        // they play as HDR10 as usual.
+        bool felWithoutDisplayDovi{false};
+#ifdef HAS_ANDROID_DVFELPLAY
+        felWithoutDisplayDovi = (m_hints.dovi.dv_profile == 7 || m_hints.dovi.dv_profile == 8) &&
+                                m_render_surface && !m_hints.cryptoSession &&
+                                CJNIBuild::DEVICE == "jarvis2" && CAndroidFEL::IsAvailable();
+#endif
+
+        if (mediaCodecSupportsDovi &&
+            (displaySupportsDovi || notHasHDR10fallback || felWithoutDisplayDovi))
         {
           m_mime = "video/dolby-vision";
           m_formatname = isDvhe ? "amc-dvhe" : "amc-dvh1";
@@ -622,7 +635,8 @@ bool CDVDVideoCodecAndroidMediaCodec::Open(CDVDStreamInfo &hints, CDVDCodecOptio
 
 #ifdef HAS_ANDROID_DVFELPLAY
           if (m_hints.dovi.dv_profile == 7 && m_render_surface && !m_hints.cryptoSession &&
-              CJNIBuild::DEVICE == "gazelle" && CAndroidFEL::IsAvailable())
+              (CJNIBuild::DEVICE == "gazelle" || CJNIBuild::DEVICE == "jarvis2") &&
+              CAndroidFEL::IsAvailable())
           {
             m_fel = std::make_unique<CAndroidFEL>(m_hints.width, m_hints.height);
             m_felFallbackConvertDovi = convertDovi;
@@ -631,6 +645,14 @@ bool CDVDVideoCodecAndroidMediaCodec::Open(CDVDStreamInfo &hints, CDVDCodecOptio
             convertDovi = false;
             doviZeroLevel5 = false;
             CLog::Log(LOGINFO, "MediaCodec: probing Profile 7 for Fire TV FEL");
+          }
+          else if (m_hints.dovi.dv_profile == 7 && !m_hints.cryptoSession &&
+                   CJNIBuild::DEVICE == "jarvis2")
+          {
+            // No FEL session (helper missing, or no render surface): nothing composes the
+            // enhancement layer on the onn 4K Pro, and an unconverted profile 7 RPU is then
+            // composed against a missing layer (green). Always convert to profile 8.1.
+            convertDovi = true;
           }
 #endif
 
@@ -654,6 +676,12 @@ bool CDVDVideoCodecAndroidMediaCodec::Open(CDVDStreamInfo &hints, CDVDCodecOptio
               // set profile 8 when converting
               if (convertDovi && CJNIBase::GetSDKVersion() >= 27)
                 profile = CJNIMediaCodecInfoCodecProfileLevel::DolbyVisionProfileDvheSt;
+#ifdef HAS_ANDROID_DVFELPLAY
+              // FEL keeps the profile 7 stream but needs the HEVC Dolby Vision decoder:
+              // the onn 4K Pro lists its AV1 Dolby Vision decoder first.
+              else if (m_fel && CJNIBuild::DEVICE == "jarvis2" && CJNIBase::GetSDKVersion() >= 27)
+                profile = CJNIMediaCodecInfoCodecProfileLevel::DolbyVisionProfileDvheSt;
+#endif
 
               // Profile 7 is not commonly supported. Not setting the profile here
               // allows to pick the first available Dolby Vision codec.
@@ -1236,7 +1264,11 @@ bool CDVDVideoCodecAndroidMediaCodec::AddData(const DemuxPacket &packet)
           m_fel.reset();
           if (m_bitstream)
           {
-            m_bitstream->SetConvertDovi(m_felFallbackConvertDovi);
+            // On the onn 4K Pro nothing composes the enhancement layer outside FEL: a
+            // profile 7 RPU sent on as-is is composed against a missing layer (green).
+            // Convert it to profile 8.1 there, whatever the compatibility setting says.
+            m_bitstream->SetConvertDovi(m_felFallbackConvertDovi ||
+                                        CJNIBuild::DEVICE == "jarvis2");
             m_bitstream->SetDoviZeroLevel5(m_felFallbackZeroLevel5);
             if (!m_bitstream->Convert(packet.pData, packet.iSize))
             {

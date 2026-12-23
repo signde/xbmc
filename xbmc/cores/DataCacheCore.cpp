@@ -626,10 +626,17 @@ std::string CDataCacheCore::GetVideoFireTVInfo()
   return m_playerVideoInfo.fireTVInfo;
 }
 
-void CDataCacheCore::SetVideoFELStatus(std::string value)
+void CDataCacheCore::SetVideoFELStatus(std::string value, bool active)
 {
   std::unique_lock lock(m_videoPlayerSection);
   m_playerVideoInfo.felStatus = std::move(value);
+  m_playerVideoInfo.felActive = active;
+}
+
+bool CDataCacheCore::IsVideoFELActive()
+{
+  std::unique_lock lock(m_videoPlayerSection);
+  return m_playerVideoInfo.felActive;
 }
 
 std::string CDataCacheCore::GetVideoFELStatus()

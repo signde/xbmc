@@ -1,9 +1,9 @@
-# Kodi FEL for Fire TV Cube 3
+# Kodi FEL for Fire TV Cube 3 and onn 4K Pro (2nd gen)
 
 **Experimental software. Use at your own risk.**
 
-Experimental Kodi **22.0 RC2 (Piers)** fork for **Amazon Fire TV Cube 3 (Gazelle)**. Installs
-separately from official Kodi as **Kodi FEL** (`org.xbmc.kodi.fel`), with its own
+Experimental Kodi **22.0 RC2 (Piers)** fork for **Amazon Fire TV Cube 3 (Gazelle)** and
+**onn 4K Pro (2nd gen, jarvis2)**. Installs separately from official Kodi as **Kodi FEL** (`org.xbmc.kodi.fel`), with its own
 settings and app storage. Other devices show an unsupported-device warning and exit.
 
 Built on [Kodi](https://github.com/xbmc/xbmc) and
@@ -18,6 +18,8 @@ feeds the hardware Dolby Vision composer.
 - [Fire TV AV](https://github.com/signde/firetv-passthrough/releases) Magisk module with FEL enabled. Use v0.2.8 or later for the Dolby Digital and Dolby Digital Plus sync fix.
 - Dolby Vision display and unencrypted Profile 7 FEL media.
 
+For the onn, see [onn 4K Pro (2nd gen)](#onn-4k-pro-2nd-gen).
+
 ## Installation
 
 Install the Kodi FEL APK directly; official Kodi can remain installed. To reuse
@@ -27,6 +29,22 @@ Install Kodi FEL and the module in either order. Reboot after installing the
 Magisk module; installing Kodi afterward needs no additional reboot.
 Keep MediaCodec Surface hardware acceleration enabled. Kodi FEL uses Kodi’s
 standard audio engine. The player itself does not install kernel modules.
+
+## onn 4K Pro (2nd gen)
+
+- Rooted onn 4K Pro (2nd gen) with the
+  [ONN 4K Dolby Vision FEL](https://github.com/kushmint/ONN4k-Dolby-Vision-FEL/releases)
+  Magisk module, v2026.11.26.10 or later. Reboot after installing it. The Fire TV AV module
+  and its picture settings are for the Cube only.
+- The module picks the output for the display: Dolby Vision on Dolby Vision displays,
+  low-latency Dolby Vision signalled as HDR10 on HDR10 displays that accept 4:2:2 12-bit,
+  otherwise off. Profile 7 FEL and profile 8 use the first two. When the module reports its
+  output as off, FEL is not used: they play as profile 8.1 on Dolby Vision displays and as
+  HDR10 on others. Older modules do not report it.
+- Without the module, or when FEL cannot start, profile 7 is always converted to profile 8.1.
+- **Refresh rate:** FEL at 23.976/24 Hz needs `debug.sf.early_gl_phase_offset_ns` at 4 ms or
+  more, which the module sets at boot since v2026.11.20.15. With an older module Kodi keeps the
+  current refresh rate during FEL playback instead of losing about a third of the frames.
 
 ## 4K chroma settings
 
